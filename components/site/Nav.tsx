@@ -2,29 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 
 /**
- * Sticky nav. Translucent at rest, opaque + gold hairline after scrollY > 12.
- *
- * Full link set per the design prototype. Every destination is real — anchors
- * where the section exists on this page, routes where it doesn't. Nothing here
- * links to a page that hasn't been written; a nav item that goes nowhere costs
- * more trust than the item was worth.
+ * Super-minimal waitlist nav: mark + wordmark + secondary CTA.
+ * Mobile: shorter bar, smaller type, outline button so it doesn't
+ * compete with the hero primary CTA. Desktop height stays ~76px.
  */
-const LINKS = [
-  { label: "Home", href: "/" },
-  { label: "How It Works", href: "#how-it-works" },
-  { label: "The Manual", href: "#the-manual" },
-  { label: "For Relationships", href: "#the-moment" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "About", href: "/about" },
-] as const;
-
 export function Nav() {
-  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -36,27 +22,22 @@ export function Nav() {
 
   return (
     <header
-      className="sticky top-0 z-50 transition-all duration-base ease-standard"
+      className="sticky top-0 z-50 h-14 transition-all duration-base ease-standard sm:h-16 lg:h-[76px]"
       style={{
-        height: "76px",
-        background: scrolled ? "rgba(11,11,13,0.86)" : "rgba(11,11,13,0.4)",
+        background: scrolled ? "rgba(31,29,27,0.9)" : "rgba(31,29,27,0.4)",
         backdropFilter: "blur(14px)",
-        borderBottom: scrolled ? "1px solid var(--border-subtle)" : "1px solid transparent",
+        borderBottom: scrolled
+          ? "1px solid var(--border-subtle)"
+          : "1px solid transparent",
       }}
     >
-      <nav className="container-nx flex h-full items-center gap-10">
-        {/*
-          Symbol as image + wordmark as live text, matching the design prototype
-          (34x34 icon + "TENDERSIDE" in the display serif at 0.14em tracking).
-
-          The full raster lockup was used here first and read blurry: its tagline
-          is ~8px tall in the source artwork, so at nav size it renders under 2px.
-          No amount of resolution fixes rasterised micro-type — the fix is to set
-          it as real text, which stays crisp at any size and zoom.
-        */}
+      <nav
+        className="container-nx flex h-full items-center justify-between gap-3 sm:gap-6"
+        aria-label="Primary"
+      >
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-3"
+          className="flex min-w-0 shrink items-center gap-2 sm:gap-3"
           aria-label="Tenderside home"
         >
           <Image
@@ -65,13 +46,12 @@ export function Nav() {
             width={320}
             height={299}
             priority
-            className="h-[34px] w-auto"
+            className="h-7 w-auto sm:h-[34px]"
           />
           <span
+            className="truncate text-[15px] tracking-[0.12em] sm:text-[24px] sm:tracking-[0.14em]"
             style={{
               fontFamily: "var(--font-display)",
-              fontSize: "24px",
-              letterSpacing: "0.14em",
               color: "var(--brand-gold)",
               lineHeight: 1,
             }}
@@ -80,36 +60,16 @@ export function Nav() {
           </span>
         </Link>
 
-        <ul className="hidden flex-1 items-center gap-6 lg:flex">
-          {LINKS.map((l) => {
-            const active = l.href === "/" && pathname === "/";
-            return (
-              <li key={l.href}>
-                <Link
-                  href={l.href}
-                  className="whitespace-nowrap transition-colors duration-fast hover:text-gold-300"
-                  style={{
-                    fontSize: "var(--fs-small)",
-                    color: active ? "var(--brand-gold)" : "var(--text-secondary)",
-                    borderBottom: active ? "1px solid var(--brand-gold)" : "none",
-                    paddingBottom: active ? "2px" : "0",
-                  }}
-                >
-                  {l.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-
-        <div className="ml-auto flex items-center gap-3 lg:ml-0">
-          <Button href="/login" variant="secondary" size="sm">
-            Log In
-          </Button>
-          <Button href="/begin" size="sm">
-            Get Started
-          </Button>
-        </div>
+        {/* Secondary so the hero form owns the primary gold CTA */}
+        <Button
+          href="#join"
+          size="sm"
+          variant="secondary"
+          className="shrink-0 !px-3 text-[12px] sm:!px-[18px] sm:text-[var(--fs-small)]"
+        >
+          <span className="sm:hidden">Join</span>
+          <span className="hidden sm:inline">Join the early list</span>
+        </Button>
       </nav>
     </header>
   );

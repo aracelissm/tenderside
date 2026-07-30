@@ -212,12 +212,105 @@
   }
 }
 
+/*
+ * Waitlist page palette — brief values when design-system tokens diverge
+ * (CLAUDE.md §11: flag, don't silently re-derive globally).
+ * Scoped to .waitlist-theme so the rest of the app keeps design-system tokens.
+ *   near-black #1F1D1B · antique gold #B08D3E · pearl #F5F1EB
+ */
+.waitlist-theme {
+  --near-black: #1f1d1b;
+  --charcoal: #2a2724;
+  --antique-gold: #b08d3e;
+  --light-gold: #c9a95a;
+  --warm-champagne: #f5f1eb;
+  --warm-ivory: #f5f1eb;
+
+  --neutral-950: #1f1d1b;
+  --neutral-900: #2a2724;
+  --neutral-800: #342f2b;
+  --neutral-700: #3f3934;
+  --neutral-600: #524a43;
+  --neutral-400: #8c8577;
+  --neutral-200: #dad5ca;
+
+  --gold-100: #f5f1eb;
+  --gold-300: #c9a95a;
+  --gold-500: #b08d3e;
+  --gold-700: #8a6e30;
+  --gold-900: #5c4a20;
+
+  --ivory-050: #fbf9f6;
+  --ivory-100: #f5f1eb;
+  --ivory-200: #e8e2d8;
+  --ivory-300: #d6cfc2;
+
+  --bg-page: var(--near-black);
+  --surface-1: #2a2724;
+  --surface-2: #342f2b;
+  --surface-3: #3f3934;
+  --surface-ivory: var(--warm-champagne);
+
+  --text-primary: #f5f1eb;
+  --text-secondary: #c4bdb2;
+  --text-tertiary: #8c8577;
+  --text-on-gold: #1f1d1b;
+  --text-on-ivory: #1f1d1b;
+  --text-inverse: #1f1d1b;
+
+  --brand-gold: var(--antique-gold);
+  --brand-champagne: var(--warm-champagne);
+  --link: var(--gold-300);
+  --link-hover: var(--gold-100);
+
+  --border-subtle: rgba(176, 141, 62, 0.22);
+  --border-default: rgba(245, 241, 235, 0.12);
+  --border-strong: rgba(176, 141, 62, 0.5);
+  --divider: rgba(245, 241, 235, 0.08);
+
+  --status-attention: #b08d3e;
+  --status-attention-bg: rgba(176, 141, 62, 0.14);
+
+  --glow-gold-sm: 0 0 16px rgba(176, 141, 62, 0.28);
+  --glow-gold: 0 0 40px rgba(176, 141, 62, 0.32);
+  --glow-gold-lg: 0 0 80px rgba(176, 141, 62, 0.36);
+
+  --gradient-gold: linear-gradient(135deg, #f5f1eb 0%, #b08d3e 45%, #8a6e30 100%);
+  --gradient-gold-radial: radial-gradient(
+    120% 120% at 50% 0%,
+    rgba(176, 141, 62, 0.38) 0%,
+    rgba(176, 141, 62, 0) 60%
+  );
+  --gradient-champagne: linear-gradient(135deg, #f5f1eb 0%, #c9a95a 100%);
+  --gradient-ink: linear-gradient(180deg, #2a2724 0%, #1f1d1b 100%);
+  --gradient-scrim: linear-gradient(180deg, rgba(31, 29, 27, 0) 0%, rgba(31, 29, 27, 0.85) 100%);
+  --texture-grain: radial-gradient(rgba(176, 141, 62, 0.05) 1px, transparent 1px);
+
+  --focus-ring: 0 0 0 3px rgba(176, 141, 62, 0.5);
+
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+
 /* ── Utilities (from the design system) ────────────────────────── */
 @layer components {
   .container-nx {
     max-width: var(--container-max);
     margin-inline: auto;
     padding-inline: var(--margin-inline);
+  }
+
+  /* Visually hidden, available to screen readers */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
   }
 
   .nx-display {

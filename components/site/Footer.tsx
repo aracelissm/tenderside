@@ -2,46 +2,26 @@ import Image from "next/image";
 import Link from "next/link";
 
 /**
- * Legal column links are placeholders until the policies exist — they point at
- * routes that aren't built yet, so they're rendered as plain text rather than
- * dead links. Wire them up when Privacy/Terms land (needed before beta, §5).
+ * Slim waitlist footer — brand presence only.
+ * Privacy/Terms stay as plain text until policies exist (needed before beta).
  */
-const COLUMNS = [
-  {
-    heading: "Product",
-    items: [
-      { label: "How It Works", href: "#how-it-works" },
-      { label: "The Manual", href: "#the-manual" },
-      { label: "When They Read It", href: "#the-moment" },
-    ],
-  },
-  {
-    heading: "Company",
-    items: [{ label: "About", href: null }],
-  },
-  {
-    heading: "Legal",
-    items: [
-      { label: "Privacy", href: null },
-      { label: "Terms", href: null },
-    ],
-  },
-] as const;
-
 export function Footer() {
   return (
     <footer
-      className="border-t pb-10 pt-14"
+      className="border-t pb-12 pt-14 sm:pb-10 sm:pt-12"
       style={{ background: "var(--near-black)", borderColor: "var(--border-subtle)" }}
     >
       <div className="container-nx">
         <div
-          className="grid gap-8 border-b pb-10 md:grid-cols-[1.6fr_repeat(3,1fr)]"
+          className="flex flex-col items-start justify-between gap-8 border-b pb-10 sm:flex-row sm:items-center"
           style={{ borderColor: "var(--divider)" }}
         >
           <div>
-            {/* Symbol + live-text wordmark, same reasoning as Nav. */}
-            <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="flex items-center gap-3"
+              aria-label="Tenderside home"
+            >
               <Image
                 src="/brand/tenderside-mark.webp"
                 alt=""
@@ -60,51 +40,39 @@ export function Footer() {
               >
                 TENDERSIDE
               </span>
-            </div>
+            </Link>
             <p
               className="mt-4 italic"
               style={{
                 fontFamily: "var(--font-display)",
-                fontSize: "18px",
+                fontSize: "17px",
                 color: "var(--text-secondary)",
-                maxWidth: "30ch",
+                maxWidth: "32ch",
               }}
             >
-              Where you can be fully you.
+              Being loved isn&rsquo;t the same as being understood.
             </p>
           </div>
 
-          {COLUMNS.map((col) => (
-            <div key={col.heading}>
-              <p className="nx-caption mb-4">{col.heading}</p>
-              <ul className="flex flex-col gap-3">
-                {col.items.map((item) => (
-                  <li key={item.label}>
-                    {item.href ? (
-                      <Link
-                        href={item.href}
-                        className="transition-colors duration-fast hover:text-gold-300"
-                        style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}
-                      >
-                        {item.label}
-                      </Link>
-                    ) : (
-                      <span
-                        style={{ fontSize: "var(--fs-small)", color: "var(--text-tertiary)" }}
-                      >
-                        {item.label}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <div className="flex flex-col gap-2 sm:items-end">
+            <a
+              href="#join"
+              className="transition-colors duration-fast hover:text-gold-300"
+              style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}
+            >
+              Join the early list
+            </a>
+            <span
+              style={{ fontSize: "var(--fs-small)", color: "var(--text-tertiary)" }}
+            >
+              Privacy · Terms
+            </span>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-6">
           <span className="nx-caption">© 2026 Tenderside · Prime73 AI</span>
-          <span className="nx-caption">The Human Manual</span>
+          <span className="nx-caption">Founding Member early list</span>
         </div>
       </div>
     </footer>

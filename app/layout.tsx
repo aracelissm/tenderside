@@ -45,15 +45,15 @@ const plexMono = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL("https://tenderside.com"),
   title: {
-    default: "Tenderside",
+    default: "Tenderside — Being loved isn’t the same as being understood",
     template: "%s · Tenderside",
   },
   description:
-    "Create a personal manual that helps the people who love you understand how you work.",
+    "A living personal manual — nine honest questions, answered in your own words, made for the people who matter most. Join the early list.",
   openGraph: {
     title: "Tenderside",
     description:
-      "Create a personal manual that helps the people who love you understand how you work.",
+      "Being loved isn’t the same as being understood. Join the early list for a living personal manual made for the people who matter most.",
     url: "https://tenderside.com",
     siteName: "Tenderside",
     type: "website",
@@ -65,7 +65,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0B0B0D",
+  themeColor: "#1F1D1B",
 };
 
 export default function RootLayout({

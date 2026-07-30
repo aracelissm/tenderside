@@ -1,25 +1,29 @@
 import { Nav } from "@/components/site/Nav";
-import { Hero } from "@/components/site/Hero";
-import { ValueGrid } from "@/components/site/ValueGrid";
-import { FounderNote } from "@/components/site/FounderNote";
-import { ManualShowcase } from "@/components/site/ManualShowcase";
-import { ShareMoment } from "@/components/site/ShareMoment";
-import { ClosingCTA } from "@/components/site/ClosingCTA";
+import { WaitlistHero } from "@/components/site/WaitlistHero";
+import { WaitlistContrast } from "@/components/site/WaitlistContrast";
+import { WaitlistFeeling } from "@/components/site/WaitlistFeeling";
+import { WaitlistClosing } from "@/components/site/WaitlistClosing";
 import { Footer } from "@/components/site/Footer";
 
+/**
+ * Homepage = waitlist (pre-open conversion focus).
+ * Product marketing sections (Hero, ValueGrid, ManualShowcase, etc.) are
+ * retained in components/site/ for the post-open phase — not deleted.
+ *
+ * `.waitlist-theme` applies the brief palette when design-system tokens diverge
+ * (near-black #1F1D1B, antique gold #B08D3E, pearl #F5F1EB).
+ */
 export default function Home() {
   return (
-    <>
+    <div className="waitlist-theme min-h-screen">
       <Nav />
       <main>
-        <Hero />
-        <ValueGrid />
-        <FounderNote />
-        <ManualShowcase />
-        <ShareMoment />
-        <ClosingCTA />
+        <WaitlistHero />
+        <WaitlistContrast />
+        <WaitlistFeeling />
+        <WaitlistClosing />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }
