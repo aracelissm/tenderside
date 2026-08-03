@@ -1,9 +1,14 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { AppHeader } from "@/components/mvp/AppHeader";
 import { Button } from "@/components/ui/Button";
 
 type Props = {
   params: Promise<{ token: string }>;
+};
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false, nocache: true },
 };
 
 /**

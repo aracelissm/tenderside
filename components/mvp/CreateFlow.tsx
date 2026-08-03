@@ -13,9 +13,10 @@ export function CreateFlow() {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
 
-  const question = MVP_QUESTIONS[index];
+  const question = MVP_QUESTIONS[Math.min(index, MVP_QUESTIONS.length - 1)]!;
+  const questionId = question.id;
   const progress = Math.round(((index + 1) / MVP_QUESTIONS.length) * 100);
-  const current = answers[question.id];
+  const current = answers[questionId];
 
   const canContinue = useMemo(() => {
     if (!current) return false;
@@ -24,15 +25,15 @@ export function CreateFlow() {
   }, [current]);
 
   function toggleOption(opt: string) {
-    const prev = (answers[question.id] as string[] | undefined) ?? [];
+    const prev = (answers[questionId] as string[] | undefined) ?? [];
     const next = prev.includes(opt)
       ? prev.filter((o) => o !== opt)
       : [...prev, opt];
-    setAnswers((a) => ({ ...a, [question.id]: next }));
+    setAnswers((a) => ({ ...a, [questionId]: next }));
   }
 
   function setText(value: string) {
-    setAnswers((a) => ({ ...a, [question.id]: value }));
+    setAnswers((a) => ({ ...a, [questionId]: value }));
   }
 
   function handleContinue() {

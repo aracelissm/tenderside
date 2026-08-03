@@ -1,14 +1,16 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { updateSession } from "@/lib/supabase/middleware";
+import { updateSession } from "@/lib/supabase/session";
 
 /**
+ * Network boundary (Next.js 16+ `proxy.ts`; formerly middleware.ts).
+ *
  * Routes that require a signed-in user.
  * Public: /, /login, /share/*, marketing pages, auth callback.
- * Admin role is enforced in app/admin/layout.tsx (not only middleware).
+ * Admin role is enforced in app/admin/layout.tsx (not only here).
  */
-const PROTECTED_PREFIXES = ["/create", "/manual", "/admin"];
+const PROTECTED_PREFIXES = ["/create", "/manual", "/admin", "/dashboard"];
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // Skip if env is not configured yet (local UI work without Supabase)
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||

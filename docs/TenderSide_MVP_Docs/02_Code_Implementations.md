@@ -10,7 +10,8 @@ Pointers to the **live** files rather than outdated paste blocks.
 |---------|------|
 | Browser client | `lib/supabase/client.ts` |
 | Server client | `lib/supabase/server.ts` |
-| Session middleware helper | `lib/supabase/middleware.ts` |
+| Session refresh helper | `lib/supabase/session.ts` |
+| Network boundary (auth gates) | `proxy.ts` (Next 16; was middleware.ts) |
 | Service role (server only) | `lib/supabase/admin.ts` |
 | Root middleware | `middleware.ts` |
 | Magic link + signOut | `app/actions/auth.ts` |

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/mvp/AppHeader";
@@ -7,6 +8,10 @@ import { MANUAL_SECTIONS } from "@/lib/mvp/questions";
 
 type Props = {
   params: Promise<{ token: string }>;
+};
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false, nocache: true },
 };
 
 /**

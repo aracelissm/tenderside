@@ -58,6 +58,10 @@ export const metadata: Metadata = {
     siteName: "Tenderside",
     type: "website",
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
   icons: {
     icon: "/brand/app-icon-512.png",
     apple: "/brand/app-icon-512.png",

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { isSafeTokenShape } from "@/lib/db/share-status";
 
 export type SharedManual = {
   id: string;
@@ -8,16 +9,25 @@ export type SharedManual = {
   updated_at: string;
 };
 
-/** Client-side pre-check before hitting RPC (same rules as _assert_safe_token). */
-export function isSafeTokenShape(token: string): boolean {
-  if (!token || token.length < 8 || token.length > 128) return false;
-  if (token.trim() !== token) return false;
-  return /^[A-Za-z0-9_-]+$/.test(token);
-}
+// Re-export pure helpers for server callers; client code should import
+// from `@/lib/db/share-status` so next/headers never enters the bundle.
+export {
+  isSafeTokenShape,
+  isShareExpired,
+  isShareRevoked,
+  isShareTokenActive,
+} from "@/lib/db/share-status";
 
 /**
  * Load a manual for a recipient via share token.
- * Hardened security-definer RPC — works for anon visitors.
+ *
+ * Returns the manual only when the token is:
+ * - well-formed
+ * - not revoked (revoked_at IS NULL)
+ * - not expired (expires_at IS NULL OR future)
+ *
+ * Hardened SECURITY DEFINER RPC — works for anon visitors.
+ * Invalid / revoked / expired all return null (no enumeration).
  */
 export async function getManualByShareToken(
   token: string
@@ -31,26 +41,42 @@ export async function getManualByShareToken(
   });
 
   if (error) {
-    console.error("[share] get_manual_by_share_token:", error.message);
+    // Event only — never log the token.
+    console.error("[share] get_manual_by_share_token failed");
     return null;
   }
 
   const row = Array.isArray(data) ? data[0] : data;
-  if (!row) return null;
+  if (!row || typeof row !== "object") return null;
+
+  const record = row as {
+    id?: unknown;
+    title?: unknown;
+    content?: unknown;
+    created_at?: unknown;
+    updated_at?: unknown;
+  };
+
+  if (typeof record.id !== "string" || typeof record.title !== "string") {
+    return null;
+  }
 
   return {
-    id: row.id,
-    title: row.title,
-    content: (row.content ?? {}) as Record<string, string>,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
+    id: record.id,
+    title: record.title,
+    content: (record.content ?? {}) as Record<string, string>,
+    created_at:
+      typeof record.created_at === "string" ? record.created_at : "",
+    updated_at:
+      typeof record.updated_at === "string" ? record.updated_at : "",
   };
 }
 
 /**
- * Increment view count for a valid share token.
+ * Increment view_count and set last_viewed_at for an active share token.
+ * No-ops (returns false) when the token is invalid, revoked, or expired.
  */
-export async function recordShareView(token: string): Promise<boolean> {
+export async function trackShareView(token: string): Promise<boolean> {
   if (!isSafeTokenShape(token)) return false;
 
   const supabase = await createClient();
@@ -60,9 +86,14 @@ export async function recordShareView(token: string): Promise<boolean> {
   });
 
   if (error) {
-    console.error("[share] record_share_view:", error.message);
+    console.error("[share] trackShareView failed");
     return false;
   }
 
   return Boolean(data);
+}
+
+/** @deprecated Prefer trackShareView — same behavior. */
+export async function recordShareView(token: string): Promise<boolean> {
+  return trackShareView(token);
 }

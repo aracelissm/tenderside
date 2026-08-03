@@ -1,44 +1,37 @@
-import { redirect } from "next/navigation";
-import { getCurrentProfile } from "@/lib/auth/profile";
+import Link from "next/link";
+import { requireAdminAccess } from "@/lib/auth/is-admin";
 import { AppHeader } from "@/components/mvp/AppHeader";
 import { SignOutButton } from "@/components/mvp/SignOutButton";
-import Link from "next/link";
 
 /**
- * All /admin/* routes require role = 'admin'.
- * Auth is already enforced by middleware; this checks the role.
+ * All /admin/* routes require profiles.role = 'admin'.
+ * - Unauthenticated → /login
+ * - Authenticated non-admin → /forbidden
+ * Middleware already requires a session for /admin.
  */
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const profile = await getCurrentProfile();
-
-  if (!profile) {
-    redirect("/login?next=/admin");
-  }
-
-  if (profile.role !== "admin") {
-    redirect("/create");
-  }
+  await requireAdminAccess({ loginNext: "/admin" });
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--bg-page)" }}>
+    <div className="min-h-screen" style={{ background: "#0B0B0D" }}>
       <AppHeader
         right={
           <>
             <nav className="hidden items-center gap-4 text-sm sm:flex">
               <Link
                 href="/admin"
-                style={{ color: "var(--text-secondary)" }}
+                style={{ color: "#B8B2A6" }}
                 className="hover:opacity-80"
               >
                 Overview
               </Link>
               <Link
                 href="/admin/waitlist"
-                style={{ color: "var(--text-secondary)" }}
+                style={{ color: "#B8B2A6" }}
                 className="hover:opacity-80"
               >
                 Waitlist
@@ -49,7 +42,7 @@ export default async function AdminLayout({
               style={{
                 fontFamily: "var(--font-mono)",
                 background: "rgba(212,175,55,0.15)",
-                color: "var(--antique-gold)",
+                color: "#D4AF37",
               }}
             >
               Admin
