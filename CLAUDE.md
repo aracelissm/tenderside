@@ -6,7 +6,8 @@ This file consolidates every locked decision from those documents and the strate
 so the repo is self-sufficient. When this file conflicts with anything else in the repo,
 this file wins — except the design system (see §11).
 
-Last consolidated: July 2026.
+Last consolidated: July 2026. Stack, auth and database sections (§2, §3, §3.1, §4.2)
+updated December 2026 to match the live Supabase + Resend implementation.
 
 ---
 
@@ -57,8 +58,8 @@ The following decisions are LOCKED and override anything older:
 | Product name "Lume", then "This is me." | **Tenderside** (no legacy names in code, copy, or metadata) |
 | 7-section conversation (old business plan) | **9-section conversation** (Questionnaire + Engine docs are authoritative) |
 | OpenAI API (old business plan) | **Anthropic API** (server-side only) |
-| Supabase for MVP | **No database for MVP — Upstash Redis** (Supabase/auth is a post-MVP decision) |
-| Vercel KV | **Upstash Redis** (Vercel KV is deprecated) |
+| "No database for MVP — Upstash Redis" (briefly locked, July 2026) | **Supabase Auth + Postgres with RLS** (see §3.1). Redis was never wired in; it is no longer the plan for state, tokens or auth. |
+| Vercel KV | Not used. Vercel KV is deprecated, and Upstash Redis is not in the stack. Rate limiting is an in-memory limiter for now (§3.1). |
 | "Self-discovery" copy framing | **Relational framing** ("help them understand you") |
 | Google Analytics | **PostHog** for product analytics |
 | Next.js 14 (pinned) | **Next.js latest stable (16.x)** — Next 14 aged out of security support carrying unpatched RSC cache-poisoning, App Router XSS, SSRF and DoS advisories. Unpinned July 2026, while the scaffold was still four files and the migration was free. Keep current; do not re-pin to a major. |
@@ -77,13 +78,65 @@ Companion, Evolution Tracker, couples mode, editions, Stripe, B2B: all post-vali
 | --- | --- |
 | Framework | Next.js (latest stable — currently 16.x), App Router, TypeScript strict (no `any` escape hatches; no `@ts-ignore` without an explaining comment) |
 | Styling | Tailwind CSS, tokens from the design system in this repo (§11) |
-| State/persistence (MVP) | Upstash Redis (conversation state, manual storage, share tokens, rate limiting) |
+| State/persistence | **Supabase Postgres** with RLS on every table (profiles, waitlist, admin_logs, manuals, share_tokens). Access goes through RLS plus a small set of RPC functions. |
 | AI | Anthropic API — all calls via server-side route handlers only |
 | Hosting | Vercel |
 | Analytics | PostHog (funnel + share-rate instrumentation, §9) |
-| Auth (MVP) | None for Phase 1–3. Phase 4 lean: Redis-backed magic links. Decision deferred until Phase 3 ships. |
+| Auth | **Supabase Auth, magic-link (passwordless email OTP) only.** Live. |
+| Transactional email | **Resend** (domain tenderside.com verified; sender `hello@tenderside.com`) — Supabase auth emails go out through Resend SMTP; the waitlist confirmation uses the Resend REST API. |
 
 No new dependencies without flagging them and justifying each one.
+
+### 3.1 How auth, data and email actually work (current)
+
+**Magic-link flow:** `/login` → `sendMagicLink` in `app/actions/auth.ts`
+(`signInWithOtp`, `shouldCreateUser: true`) → email link → `app/auth/callback/route.ts`
+(`exchangeCodeForSession`, then `ensureProfile`) → `/create`. `proxy.ts` guards `/create`,
+`/manual`, `/admin` and `/dashboard`; signed-out visitors are redirected to `/login`.
+
+**Profiles and roles:** `profiles.role` is `'user'` or `'admin'` (column DEFAULT `'user'`).
+The `handle_new_user` trigger creates the row at signup. `ensureProfile`
+(`lib/auth/profile.ts`) is a backstop: it **never writes `role`**. An admin must not be
+demoted by signing in. Roles reach the JWT as the `user_role` claim through the
+**Custom Access Token hook** (`public.custom_access_token_hook`, enabled in the Supabase
+dashboard under Authentication → Hooks).
+
+**Database access rules:**
+- RLS is on for every table. The service-role key (`SUPABASE_SERVICE_ROLE_KEY`) bypasses it
+  and is server-only. Never import it into client code.
+- `SECURITY DEFINER` functions must have `EXECUTE` revoked from `PUBLIC`, `anon` **and**
+  `authenticated` by name, then granted back only where the app calls them. Supabase
+  grants new functions to `anon`/`authenticated` directly, so `REVOKE ... FROM PUBLIC`
+  alone does nothing. See `supabase/migrations/017_security_revokes.sql`.
+- Public share pages call `get_manual_by_share_token` and `record_share_view` as `anon`
+  (signed-out recipients) or `authenticated` (signed-in viewers). Both roles need those two.
+
+**Migrations — hard rule:** the remote database's migration history uses different version
+IDs than the files in `supabase/migrations/`, even though the schema matches. **Never run
+`supabase db push`, `supabase db reset`, or `supabase migration repair`.** They can
+duplicate or break the schema. Write SQL as a new numbered file in `supabase/migrations/`,
+then the founder applies it by hand in the Supabase SQL editor
+(Supabase project `tenderside`, ref `fsmqayqivuauezckslkf`). Migrations 001–017 are applied.
+Make new migrations idempotent and wrap them in `BEGIN`/`COMMIT`.
+
+**Rate limiting (current state, honest):** `lib/security/rate-limit.ts` is an in-memory
+sliding window. It is per serverless instance, so it resets on cold start and is not
+shared across instances. It guards only `/api/waitlist` and the share-view route. The
+server actions (`sendMagicLink`, `joinWaitlist`) have **no** durable limit. Each has a
+hidden honeypot field, which stops naive bots and nothing else. The Supabase Auth email
+send limit (dashboard → Authentication → Rate Limits) is the real backstop for magic links.
+A durable limiter would need a shared store (e.g. Upstash Redis), a per-IP and per-email
+key (hashed, never raw PII), a trusted client-IP source on Vercel, and a decision on
+fail-open vs fail-closed. Treat the AI-route requirement in §4.2 as blocking before any
+`/api/conversation` ships.
+
+**Environment variables** (set in `.env.local` locally and in Vercel for both Production
+and Preview): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+`SUPABASE_JWT_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`. Three of these are secrets:
+`SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` and `RESEND_API_KEY`. Never commit them,
+never paste them into chat, and mark them Sensitive in Vercel. The URL, anon key and
+sender address are public-safe. `.env.example` holds placeholders only.
 
 ---
 
@@ -92,7 +145,8 @@ No new dependencies without flagging them and justifying each one.
 1. **Anthropic API key is server-side only.** Never in client bundles, never in
    `NEXT_PUBLIC_*`. All model calls go through `/api/*` route handlers. (This was a live
    flaw in an early prototype — treat as a hard rule.)
-2. **Rate limiting** on every AI route (Upstash Redis-based), per-IP and per-session.
+2. **Rate limiting** on every AI route, per-IP and per-session, using a limiter that is
+   shared across serverless instances (the in-memory limiter in §3.1 is not enough here).
 3. **No PII in logs.** Never log conversation content, answers, manual text, names, or
    emails. Log event types, timings, token counts, error codes only.
 4. **Share tokens** are unique, non-guessable (crypto-random, ≥128 bits), revocable by the
@@ -159,7 +213,8 @@ Landing (relational framing)
 - Input types: free text (expandable), tappable multi-select cards with "Other", letter-space
   (distinct warm treatment for note-writing prompts).
 - **Skip** is always available, warm, never penalized; skipped questions offered again at the end.
-- **Save & resume** at any point (Redis session). Warm departure + return copy.
+- **Save & resume** at any point (server-side session state — storage to be decided when
+  Phase 1 is built; Postgres is available). Warm departure + return copy.
 - **Dynamic follow-ups:** max 1 per section, only when an answer reveals something the
   scripted flow doesn't cover; always framed as an invitation.
 - **Callbacks:** reference earlier answers in later sections, 2–3 per conversation max.
@@ -358,7 +413,7 @@ Sender ceremony, email delivery, recipient experience, notifications, revocation
 share-rate metric computes correctly on test data.
 
 **Phase 4 — Auth + hardening (decide then).**
-Redis-backed magic links (current lean — decision deferred until Phase 3 ships),
+Magic-link auth is already live (Supabase Auth, §3.1) — what remains is
 account/manual management, performance (<2s page loads, <5s AI responses),
 cross-browser + accessibility pass, error handling for API timeouts / connection loss
 mid-answer.
