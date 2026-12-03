@@ -55,13 +55,13 @@ export function Footer() {
           </div>
 
           <div className="flex flex-col gap-2 sm:items-end">
-            <a
-              href="#join"
+            <Link
+              href="/login"
               className="transition-colors duration-fast hover:text-gold-300"
               style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}
             >
-              Join the early list
-            </a>
+              Sign in
+            </Link>
             <span
               style={{ fontSize: "var(--fs-small)", color: "var(--text-tertiary)" }}
             >
@@ -72,7 +72,6 @@ export function Footer() {
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-6">
           <span className="nx-caption">© 2026 Tenderside · Prime73 AI</span>
-          <span className="nx-caption">Founding Member early list</span>
         </div>
       </div>
     </footer>

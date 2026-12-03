@@ -1,5 +1,5 @@
 import { Reveal } from "@/components/ui/Reveal";
-import { WaitlistForm } from "@/components/site/WaitlistForm";
+import { MagicLinkForm } from "@/components/MagicLinkForm";
 
 /**
  * Final conversion band — same form, quieter framing, no scarcity theater.
@@ -27,14 +27,14 @@ export function WaitlistClosing() {
               textWrap: "balance",
             }}
           >
-            Be among the first to make yours.
+            Start your manual.
           </h2>
           <p className="nx-body mx-auto mt-5 max-w-[40ch] text-[16px] leading-relaxed sm:mt-4">
-            Join the early list as a Founding Member. Free while in beta.
+            Free while in beta.
           </p>
 
           <div className="mt-10 text-left sm:mt-8">
-            <WaitlistForm id="closing" compact />
+            <MagicLinkForm id="closing" compact />
           </div>
         </div>
       </Reveal>

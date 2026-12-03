@@ -49,14 +49,18 @@ export const metadata: Metadata = {
     template: "%s · Tenderside",
   },
   description:
-    "A living personal manual — nine honest questions, answered in your own words, made for the people who matter most. Join the early list.",
+    "A living personal manual — nine honest questions, answered in your own words, made for the people who matter most.",
   openGraph: {
     title: "Tenderside",
     description:
-      "Being loved isn’t the same as being understood. Join the early list for a living personal manual made for the people who matter most.",
+      "Being loved isn’t the same as being understood. A living personal manual — nine honest questions, answered in your own words, made for the people who matter most.",
     url: "https://tenderside.com",
     siteName: "Tenderside",
     type: "website",
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
   icons: {
     icon: "/brand/app-icon-512.png",

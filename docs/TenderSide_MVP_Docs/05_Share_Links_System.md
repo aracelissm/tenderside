@@ -1,98 +1,79 @@
-# TenderSide – Private Share Links System
+# Share Links System
 
-Complete reference for creating, expiring, revoking, and analyzing private share links.
-
----
-
-## 1. Core Concepts
-
-- Every share link is a unique, unguessable token (`nanoid(32)`)
-- Links can have an expiration date
-- Links can be manually revoked by the owner
-- Views are tracked (`view_count` + `last_viewed_at`)
-- Access is controlled via RLS + server-side validation
+Private, revocable links so someone can read a Manual without an account.
 
 ---
 
-## 2. Database Columns (share_tokens)
+## Model
 
-| Column          | Type         | Purpose                              |
-|-----------------|--------------|--------------------------------------|
-| `token`         | text         | The public share token               |
-| `manual_id`     | uuid         | Which manual is being shared         |
-| `created_by`    | uuid         | Owner of the link                    |
-| `expires_at`    | timestamptz  | Optional expiration                  |
-| `revoked_at`    | timestamptz  | When the link was revoked (null = active) |
-| `view_count`    | integer      | How many times it was opened         |
-| `last_viewed_at`| timestamptz  | Most recent view                     |
-| `created_at`    | timestamptz  | When the link was created            |
+- One Manual → many `share_tokens`
+- Token is URL-safe (`A–Z a–z 0–9 _ -`), length 8–128
+- Valid when: `revoked_at IS NULL` AND (`expires_at IS NULL` OR future)
+- Public never SELECTs `manuals` / `share_tokens` tables directly
 
 ---
 
-## 3. Validity Rules
+## RPCs
 
-A share token is valid only when **all** of the following are true:
+| Function | Security | Caller |
+|----------|----------|--------|
+| `create_share_token(manual_id, expires_at?)` | DEFINER | authenticated owner |
+| `revoke_share_token(token)` | DEFINER | owner |
+| `extend_share_token(token, days?)` | DEFINER | owner (days 1–365) |
+| `get_manual_by_share_token(token)` | DEFINER | anon + authenticated |
+| `record_share_view(token)` | DEFINER | anon + authenticated |
+| `list_my_share_tokens(manual_id?)` | INVOKER | authenticated |
 
-1. The token exists
-2. `revoked_at IS NULL`
-3. `expires_at IS NULL` **OR** `expires_at > NOW()`
-
----
-
-## 4. Key Functions
-
-### Create Share Link
-- Generates a 32-character token
-- Optionally sets expiration (default 30 days)
-- Returns the full private URL
-
-### Validate Token
-- `getManualByShareToken(token)`
-- Returns the manual only if the token is still valid
-- Used in `/share/[token]`
-
-### Track View
-- Increments `view_count`
-- Updates `last_viewed_at`
-
-### Revoke Link
-- Sets `revoked_at = NOW()`
-- Only the owner can revoke
+App wrappers: `lib/db/share.ts`, `lib/db/share-tokens.ts`
 
 ---
 
-## 5. Recommended User Flow
+## Recipient path
 
-1. User finishes their Human Manual
-2. Clicks “Share My Manual”
-3. System creates a private link (with optional expiration)
-4. User copies the link and sends it
-5. Recipient opens `/share/[token]`
-6. System validates token → tracks view → shows invitation / manual
-7. Owner can later revoke the link or see analytics
+```
+GET /share/[token]/view
+  → getManualByShareToken(token)   # RPC
+  → notFound() if invalid
+  → TrackShareView fires POST /api/share/[token]/view
+      → recordShareView(token)
+```
 
----
-
-## 6. Analytics Dashboard (Recommended Metrics)
-
-- Total active links
-- Total views across all links
-- Per-link breakdown:
-  - Views
-  - Last viewed
-  - Status (Active / Expired / Revoked)
-  - Created date
-- Quick actions: Copy link / Revoke
+Response payload: `id`, `title`, `content`, timestamps only
+(no `user_id`, no `answers`, no email)
 
 ---
 
-## 7. Security Notes
+## Owner path (wire UI to these)
 
-- Tokens are long and unguessable (`nanoid(32)`)
-- RLS ensures users can only manage their own tokens
-- Public access to manuals is only allowed through a valid, non-revoked, non-expired token
-- Always validate on the server (do not rely only on RLS for critical access control)
+```ts
+import { createShareToken, revokeShareToken, extendShareToken } from "@/lib/db/share-tokens";
+
+const link = await createShareToken(manualId, expiresAt);
+await revokeShareToken(token);
+await extendShareToken(token, 30);
+```
+
+Share URL shape:
+
+```
+https://your-domain.com/share/{token}/view
+```
 
 ---
 
-*Last updated: July 30, 2026*
+## Optional Edge Functions
+
+```
+supabase/functions/get-shared-manual
+supabase/functions/share-view
+```
+
+Same RPCs; useful if you want a non-Next consumer.
+
+---
+
+## Security notes
+
+- Token alphabet enforced in SQL (`_assert_safe_token`) and TS (`isSafeTokenShape`)
+- Invalid / revoked / expired all look the same to clients
+- View count is best-effort; add edge rate limits before public launch traffic

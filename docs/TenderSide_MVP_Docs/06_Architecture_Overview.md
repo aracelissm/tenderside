@@ -1,106 +1,97 @@
-# TenderSide MVP – Architecture Overview
-
-High-level technical architecture for the TenderSide MVP.
+# Architecture Overview
 
 ---
 
-## 1. Core Stack
-
-| Layer              | Technology                          | Purpose                                      |
-|--------------------|-------------------------------------|----------------------------------------------|
-| Frontend           | Next.js 15 (App Router)             | UI, Server Components, Server Actions        |
-| Hosting            | Vercel                              | Deployment, Edge, Preview environments       |
-| Auth               | Supabase Auth (Magic Links)         | Passwordless authentication                  |
-| Database           | Supabase Postgres + Drizzle ORM     | Data storage + type-safe queries             |
-| Email              | Resend                              | Transactional emails (waitlist + product)    |
-| AI                 | Vercel AI SDK + `@ai-sdk/xai`       | Human Manual generation (Grok)               |
-| Share Tokens       | nanoid                              | Unguessable private links                    |
-
----
-
-## 2. Main User Flows
-
-### A. Waitlist Flow
-1. User submits email (+ optional name) on the public waitlist page
-2. Server Action validates → saves to `waitlist` table
-3. Resend sends branded confirmation email
-4. Success state shown on the page
-
-### B. Create Human Manual Flow
-1. User authenticates via Magic Link
-2. Guided 9-question progressive form
-3. Answers stored → sent to Grok via AI SDK
-4. Generated Manual saved in `manuals` table
-5. User reviews and can edit sections
-
-### C. Private Share Flow
-1. Owner creates a share link (optional expiration)
-2. System generates `nanoid(32)` token → saves in `share_tokens`
-3. Owner copies private URL (`/share/[token]`)
-4. Recipient opens link → system validates token (not expired + not revoked)
-5. View is tracked → Invitation screen → Manual experience begins
-
----
-
-## 3. Data Model (Simplified)
+## High-level
 
 ```
-auth.users
-    └── profiles (role: user | admin)
-            └── manuals
-                    └── share_tokens (expires_at, revoked_at, view_count)
+Browser
+  ├─ Marketing pages (public)
+  ├─ /login → magic link
+  ├─ /create /manual (auth required)
+  ├─ /admin/* (auth + role admin)
+  └─ /share/[token]/view (public, RPC)
 
-waitlist (public submissions)
-admin_logs (audit trail for admin actions)
+Next.js (Vercel)
+  ├─ middleware.ts          session refresh + route gates
+  ├─ Server Actions         auth, admin, manuals
+  ├─ Route Handlers         /api/me, /api/admin/*, /api/share/*
+  └─ lib/auth + lib/db      verified JWT + RPC wrappers
+
+Supabase
+  ├─ Auth                   magic link, JWT + user_role claim
+  ├─ Postgres + RLS         profiles, waitlist, manuals, share_tokens
+  └─ RPCs                   INVOKER (owner/admin) / DEFINER (share)
 ```
 
 ---
 
-## 4. Security Model
+## Auth flow
 
-- **Authentication**: Supabase Magic Links
-- **Authorization**: Role-based (`profiles.role = 'admin'`)
-- **Data Access**: Strict Row Level Security (RLS)
-- **Share Links**: Server-side validation + RLS (token must be valid, non-expired, non-revoked)
-- **Email**: Resend with verified domain
-- **Secrets**: Never expose `SUPABASE_SERVICE_ROLE_KEY` or `RESEND_API_KEY` to the client
-
----
-
-## 5. Key Routes
-
-| Route                        | Purpose                              | Access          |
-|-----------------------------|--------------------------------------|-----------------|
-| `/` or waitlist page        | Public waitlist                      | Public          |
-| `/login`                    | Magic link login                     | Public          |
-| `/create`                   | Guided question flow                 | Authenticated   |
-| `/manual/[id]`              | Review / edit own Manual             | Owner           |
-| `/share/[token]`            | Recipient experience                 | Public (token)  |
-| `/dashboard`                | Owner overview                       | Authenticated   |
-| `/dashboard/share-links`    | Share link analytics + revoke        | Owner           |
-| `/admin/waitlist`           | Waitlist management                  | Admin only      |
+```
+1. POST email via sendMagicLink
+2. Supabase emails magic link
+3. User clicks → /auth/callback?code=
+4. exchangeCodeForSession
+5. ensureProfile(user)
+6. Redirect /create (or ?next=)
+7. On each token issue → custom_access_token_hook
+   adds user_role from profiles.role
+```
 
 ---
 
-## 6. Brand & UI Constants
+## Security layers
 
-- Background: `#0B0B0D`
-- Gold: `#D4AF37`
-- Champagne text: `#F2EAD7`
-- Soft gray: `#A8A8A8`
-
-Official logos only (never generic infinity-heart approximations).
-
----
-
-## 7. Future Expansion Points
-
-- Full 15-phase recipient Sharing Experience
-- Structured Manual sections (instead of single text blob)
-- Relationship lenses (Partner, Friend, Family, etc.)
-- AI Companion chat grounded in the Manual
-- Living Manual updates + notifications
+| Layer | Mechanism |
+|-------|-----------|
+| Edge / middleware | Cookie session refresh; redirect if no user on protected paths |
+| JWT verification | `getUser()` (authoritative); optional `jose` for Bearer |
+| App gates | `requireAdmin`, `withVerifiedUser`, `withVerifiedAdmin` |
+| RLS | FORCE on all core tables; JWT-first admin policies |
+| RPCs | INVOKER for user data; DEFINER only for share resolve |
+| Share tokens | Shape validation, expiry, revoke, no public table SELECT |
 
 ---
 
-*Last updated: July 30, 2026*
+## Key routes
+
+| Path | Access |
+|------|--------|
+| `/` `/about` `/pricing` | Public |
+| `/login` | Public (redirect if signed in) |
+| `/auth/callback` | Public (code exchange) |
+| `/create` `/manual` | Authenticated |
+| `/admin` `/admin/waitlist` `/admin/verify-claims` | Admin |
+| `/share/[token]/view` | Public (valid token) |
+| `/api/me` | Verified user |
+| `/api/admin/health` | Verified admin |
+| `/api/share/[token]/view` | Public POST |
+
+---
+
+## Env vars
+
+```
+NEXT_PUBLIC_SUPABASE_URL
+NEXT_PUBLIC_SUPABASE_ANON_KEY
+SUPABASE_SERVICE_ROLE_KEY      # server only
+SUPABASE_JWT_SECRET            # local JWT verify
+NEXT_PUBLIC_SITE_URL
+RESEND_API_KEY                 # waitlist email
+```
+
+---
+
+## Repo map (auth & data)
+
+```
+lib/supabase/     client, server, middleware, admin
+lib/auth/         profile, jwt, verify-jwt, api-guard, types
+lib/db/           manuals, share, share-tokens, admin-waitlist
+app/actions/      auth.ts, admin.ts
+app/admin/        layout gate, waitlist, verify-claims
+middleware.ts     protected prefixes
+supabase/migrations/  001–009
+supabase/functions/   optional edge share helpers
+```
