@@ -78,12 +78,12 @@ Companion, Evolution Tracker, couples mode, editions, Stripe, B2B: all post-vali
 | --- | --- |
 | Framework | Next.js (latest stable — currently 16.x), App Router, TypeScript strict (no `any` escape hatches; no `@ts-ignore` without an explaining comment) |
 | Styling | Tailwind CSS, tokens from the design system in this repo (§11) |
-| State/persistence | **Supabase Postgres** with RLS on every table (profiles, waitlist, admin_logs, manuals, share_tokens). Access goes through RLS plus a small set of RPC functions. |
+| State/persistence | **Supabase Postgres** with RLS on every table (profiles, waitlist (now unused, see `018`), admin_logs, manuals, share_tokens). Access goes through RLS plus a small set of RPC functions. |
 | AI | Anthropic API — all calls via server-side route handlers only |
 | Hosting | Vercel |
 | Analytics | PostHog (funnel + share-rate instrumentation, §9) |
 | Auth | **Supabase Auth, magic-link (passwordless email OTP) only.** Live. |
-| Transactional email | **Resend** (domain tenderside.com verified; sender `hello@tenderside.com`) — Supabase auth emails go out through Resend SMTP; the waitlist confirmation uses the Resend REST API. |
+| Transactional email | **Resend** (domain tenderside.com verified; sender `hello@tenderside.com`) — Supabase auth emails go out through Resend SMTP. The waitlist signup flow (form, API, confirmation email, admin pages) was removed in December 2026 before it ever collected a signup; the app sends no other email yet (the Phase 3 share invitation will be the first). |
 
 No new dependencies without flagging them and justifying each one.
 
@@ -116,14 +116,14 @@ IDs than the files in `supabase/migrations/`, even though the schema matches. **
 `supabase db push`, `supabase db reset`, or `supabase migration repair`.** They can
 duplicate or break the schema. Write SQL as a new numbered file in `supabase/migrations/`,
 then the founder applies it by hand in the Supabase SQL editor
-(Supabase project `tenderside`, ref `fsmqayqivuauezckslkf`). Migrations 001–017 are applied.
+(Supabase project `tenderside`, ref `fsmqayqivuauezckslkf`). Migrations 001–018 are applied.
 Make new migrations idempotent and wrap them in `BEGIN`/`COMMIT`.
 
 **Rate limiting (current state, honest):** `lib/security/rate-limit.ts` is an in-memory
 sliding window. It is per serverless instance, so it resets on cold start and is not
-shared across instances. It guards only `/api/waitlist` and the share-view route. The
-server actions (`sendMagicLink`, `joinWaitlist`) have **no** durable limit. Each has a
-hidden honeypot field, which stops naive bots and nothing else. The Supabase Auth email
+shared across instances. It guards only the share-view route. The server action
+`sendMagicLink` has **no** durable limit. Its form has a hidden honeypot field, which
+stops naive bots and nothing else. The Supabase Auth email
 send limit (dashboard → Authentication → Rate Limits) is the real backstop for magic links.
 A durable limiter would need a shared store (e.g. Upstash Redis), a per-IP and per-email
 key (hashed, never raw PII), a trusted client-IP source on Vercel, and a decision on

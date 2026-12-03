@@ -34,7 +34,7 @@ export default function ForbiddenPage() {
         style={{ color: "#B8B2A6" }}
       >
         You don’t have permission to view this page. If you believe that’s a
-        mistake, ask a TenderSide admin to update your role.
+        mistake, ask a Tenderside admin to update your role.
       </p>
       <Link
         href="/"
