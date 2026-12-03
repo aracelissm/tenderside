@@ -20,7 +20,7 @@ export default function ShareNotFound() {
           It may have expired or been revoked by the person who shared it.
         </p>
         <Link href="/" style={{ color: "var(--antique-gold)" }}>
-          Go to TenderSide
+          Go to Tenderside
         </Link>
       </main>
     </div>

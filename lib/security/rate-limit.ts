@@ -22,7 +22,7 @@ export type RateLimitResult = {
 };
 
 /**
- * @param key - Opaque bucket key (e.g. `waitlist:ip:1.2.3.4`)
+ * @param key - Opaque bucket key (e.g. `share-view:ip:1.2.3.4`)
  * @param limit - Max events in the window
  * @param windowMs - Window size in milliseconds
  */

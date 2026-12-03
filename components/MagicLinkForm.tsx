@@ -23,9 +23,7 @@ type MagicLinkFormProps = {
  * Passwordless sign-in: email in, magic link out.
  *
  * One component for the homepage hero, the closing band and /login, so the
- * honeypot and error handling live in exactly one place. Styling mirrors
- * WaitlistForm (the form it replaced on the homepage) so it sits naturally
- * inside the existing hero.
+ * honeypot and error handling live in exactly one place.
  *
  * Honeypot: the hidden `website` input is invisible to people and screen
  * readers; bots fill it. A filled value gets a fake "sent" success from the

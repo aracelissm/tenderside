@@ -3,9 +3,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { MagicLinkForm } from "@/components/MagicLinkForm";
 
 /**
- * Hero: exact relational copy + Founding Member framing + magic-link sign-in.
- * (The waitlist form it used to hold still exists at components/WaitlistForm.tsx
- * and /api/waitlist still works; neither is linked from the page now.)
+ * Hero: exact relational copy + magic-link sign-in.
  *
  * Mobile: headline first, then a warm cropped journal image, then the form
  * (thumb-friendly, one primary CTA). Desktop: two-column layout with the
@@ -30,11 +28,8 @@ export function WaitlistHero() {
 
       <div className="container-nx relative grid items-center gap-0 pb-20 pt-8 sm:pb-24 sm:pt-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-10 lg:pb-[88px] lg:pt-20">
         <div className="animate-fade-up">
-          <p className="nx-eyebrow">Founding Member</p>
-
           <h1
             id="waitlist-headline"
-            className="mt-4 sm:mt-5"
             style={{
               fontSize: "clamp(30px, 7.2vw, 52px)",
               lineHeight: 1.1,

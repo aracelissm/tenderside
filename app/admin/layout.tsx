@@ -29,13 +29,6 @@ export default async function AdminLayout({
               >
                 Overview
               </Link>
-              <Link
-                href="/admin/waitlist"
-                style={{ color: "#B8B2A6" }}
-                className="hover:opacity-80"
-              >
-                Waitlist
-              </Link>
             </nav>
             <span
               className="rounded-pill px-2.5 py-1 text-[11px] uppercase tracking-wider"

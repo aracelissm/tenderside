@@ -27,29 +27,6 @@ export default async function AdminHomePage() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Link
-          href="/admin/waitlist"
-          className="rounded-2xl border p-6 transition-colors"
-          style={{
-            background: "var(--surface-2)",
-            borderColor: "var(--border-default)",
-          }}
-        >
-          <h2
-            className="mb-2"
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: 22,
-              color: "var(--warm-champagne)",
-            }}
-          >
-            Waitlist
-          </h2>
-          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-            View and manage people who joined the waitlist.
-          </p>
-        </Link>
-
-        <Link
           href="/admin/verify-claims"
           className="rounded-2xl border p-6 transition-colors"
           style={{
