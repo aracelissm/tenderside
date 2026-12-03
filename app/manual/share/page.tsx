@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AppHeader } from "@/components/mvp/AppHeader";
+import { SignOutButton } from "@/components/mvp/SignOutButton";
 import { Button } from "@/components/ui/Button";
 
 type ShareLink = {
@@ -72,7 +73,7 @@ export default function ShareLinksPage() {
 
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-page)" }}>
-      <AppHeader />
+      <AppHeader right={<SignOutButton />} />
 
       <main className="mx-auto max-w-[1000px] px-5 pb-24 pt-10 sm:px-8">
         <div className="mb-7 flex flex-wrap items-center justify-between gap-4">

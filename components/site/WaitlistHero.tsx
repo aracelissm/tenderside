@@ -1,9 +1,11 @@
 import Image from "next/image";
 import { Reveal } from "@/components/ui/Reveal";
-import { WaitlistForm } from "@/components/site/WaitlistForm";
+import { MagicLinkForm } from "@/components/MagicLinkForm";
 
 /**
- * Waitlist hero: exact relational copy + Founding Member framing + email form.
+ * Hero: exact relational copy + Founding Member framing + magic-link sign-in.
+ * (The waitlist form it used to hold still exists at components/WaitlistForm.tsx
+ * and /api/waitlist still works; neither is linked from the page now.)
  *
  * Mobile: headline first, then a warm cropped journal image, then the form
  * (thumb-friendly, one primary CTA). Desktop: two-column layout with the
@@ -94,11 +96,11 @@ export function WaitlistHero() {
           </div>
 
           <p className="nx-caption mt-8 sm:mt-6">
-            Free while in beta. Takes about 30 minutes when it opens.
+            Free while in beta. Takes about 30 minutes.
           </p>
 
           <div className="mt-7 max-w-md sm:mt-8">
-            <WaitlistForm id="hero" />
+            <MagicLinkForm id="hero" />
           </div>
         </div>
 

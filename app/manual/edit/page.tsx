@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { AppHeader } from "@/components/mvp/AppHeader";
+import { SignOutButton } from "@/components/mvp/SignOutButton";
 import { Button } from "@/components/ui/Button";
 import { MANUAL_SECTIONS } from "@/lib/mvp/questions";
 
@@ -92,7 +93,7 @@ function EditForm() {
 export default function ManualEditPage() {
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-page)" }}>
-      <AppHeader />
+      <AppHeader right={<SignOutButton />} />
       <Suspense fallback={<div className="p-10 text-center" style={{ color: "var(--text-tertiary)" }}>Loading…</div>}>
         <EditForm />
       </Suspense>

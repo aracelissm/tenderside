@@ -10,11 +10,21 @@ export type MagicLinkResult =
 /**
  * Sends a passwordless magic link to the given email.
  * Supabase emails the link; the callback route completes the session.
+ *
+ * `honeypot` is a hidden form field real people never see or fill. If it has
+ * a value, a bot did it: return the same "sent" success a real user gets (so
+ * the bot learns nothing) but send no email. This is a stopgap, NOT rate
+ * limiting — a bot that skips the field still gets through.
  */
 export async function sendMagicLink(
   email: string,
-  nextPath?: string
+  nextPath?: string,
+  honeypot?: string
 ): Promise<MagicLinkResult> {
+  if (typeof honeypot === "string" && honeypot.trim() !== "") {
+    return { success: true };
+  }
+
   const trimmed = email.trim().toLowerCase();
 
   if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {

@@ -62,13 +62,12 @@ export function Nav() {
 
         {/* Secondary so the hero form owns the primary gold CTA */}
         <Button
-          href="#join"
+          href="/login"
           size="sm"
           variant="secondary"
           className="shrink-0 !px-3 text-[12px] sm:!px-[18px] sm:text-[var(--fs-small)]"
         >
-          <span className="sm:hidden">Join</span>
-          <span className="hidden sm:inline">Join the early list</span>
+          Sign in
         </Button>
       </nav>
     </header>

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/mvp/AppHeader";
+import { SignOutButton } from "@/components/mvp/SignOutButton";
 import { Button } from "@/components/ui/Button";
 import { MVP_QUESTIONS } from "@/lib/mvp/questions";
 
@@ -59,16 +60,19 @@ export function CreateFlow() {
     <div className="min-h-screen" style={{ background: "var(--bg-page)" }}>
       <AppHeader
         right={
-          <span
-            className="text-sm tabular-nums"
-            style={{
-              fontFamily: "var(--font-mono)",
-              color: "var(--text-tertiary)",
-              letterSpacing: "0.04em",
-            }}
-          >
-            {index + 1} of {MVP_QUESTIONS.length}
-          </span>
+          <>
+            <span
+              className="text-sm tabular-nums"
+              style={{
+                fontFamily: "var(--font-mono)",
+                color: "var(--text-tertiary)",
+                letterSpacing: "0.04em",
+              }}
+            >
+              {index + 1} of {MVP_QUESTIONS.length}
+            </span>
+            <SignOutButton />
+          </>
         }
       />
 
