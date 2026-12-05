@@ -1,7 +1,9 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { ensureProfile } from "@/lib/auth/profile";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 export type MagicLinkResult =
   | { success: true }
@@ -87,4 +89,52 @@ export async function getCurrentUser() {
     data: { user },
   } = await supabase.auth.getUser();
   return user;
+}
+
+const OTP_TYPES = ["email", "magiclink", "signup"] as const;
+type OtpType = (typeof OTP_TYPES)[number];
+
+/**
+ * Finishes sign-in from the "Continue" page (app/auth/confirm).
+ *
+ * Why a button: Outlook / Hotmail "safe links" open every link in an email
+ * before the person does, which used up the one-time link. A page that only
+ * signs you in when the button is pressed can be opened by a scanner without
+ * using the link up; scanners don't press buttons.
+ *
+ * The token is never logged. Any failure sends the person back to /login with
+ * the standard "ask for a new link" message.
+ */
+export async function confirmSignIn(formData: FormData): Promise<void> {
+  const tokenHash = String(formData.get("token_hash") ?? "");
+  const type = String(formData.get("type") ?? "");
+  const next = String(formData.get("next") ?? "");
+
+  if (
+    !tokenHash ||
+    tokenHash.length > 256 ||
+    !(OTP_TYPES as readonly string[]).includes(type)
+  ) {
+    redirect("/login?error=auth");
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.verifyOtp({
+    type: type as OtpType,
+    token_hash: tokenHash,
+  });
+
+  if (error || !data.user) {
+    redirect("/login?error=auth");
+  }
+
+  // Same backstop as the callback route: guarantee a profile row. Never writes role.
+  await ensureProfile(data.user.id, data.user.email ?? undefined);
+
+  // Same-site paths only: never an open redirect.
+  const safeNext =
+    next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
+      ? next
+      : "/create";
+  redirect(safeNext);
 }

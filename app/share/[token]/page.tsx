@@ -64,7 +64,7 @@ export default async function ShareInvitePage({ params }: Props) {
             className="mb-9 text-base leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            Someone who cares about you wants you to understand them better —
+            Someone who cares about you wants you to understand them better,
             through their Human Manual.
           </p>
 

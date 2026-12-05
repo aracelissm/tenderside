@@ -1,45 +1,60 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowRight, Lock, Sparkles, MessageCircleHeart } from "lucide-react";
-import { SECTIONS } from "@/lib/questionnaire/sections";
-import { recordConsent } from "@/lib/consent";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowRight, Lock, Pause, PenLine } from "lucide-react";
+import { acceptConsent } from "@/app/actions/consent";
 
 /**
- * The onboarding gate — Phase 1 entry (CLAUDE.md §5, §6).
+ * The onboarding gate (CLAUDE.md §5).
  *
- * Follows the arrival → orientation → promise arc from the Experience
- * Architecture doc, rebranded to Tenderside and with the three compliance gates
- * woven into the final "promise" step rather than buried in a ToS link:
+ * Beta is a plain questionnaire, not an AI chat, so there is no AI disclosure
+ * here. When AI is used to write the manual, that disclosure comes back and the
+ * consent copy (and CONSENT_VERSION) must be updated.
  *
- *   · AI disclosure     (§5.1) — stated plainly on the promise step
- *   · Recording consent (§5.2) — an explicit checkbox, affirmative action
- *   · 18+ age gate      (§5.4) — an explicit checkbox
- *
- * No account creation: the Experience doc placed a signup here, but §10 defers
- * auth to Phase 4, so "saving your journey" becomes the Redis session later, not
- * a wall now.
- *
- * The conversation route it hands off to is a placeholder until the Phase 1
- * conversation loop is built.
+ *   · Saving consent  — explicit checkbox, recorded server-side (migration 019)
+ *   · 18+ age gate    — explicit checkbox
  */
 
-const STEPS = ["welcome", "create", "how", "promise"] as const;
+const STEPS = ["welcome", "create", "promise"] as const;
 type Step = (typeof STEPS)[number];
 
+// useSearchParams needs a Suspense boundary during prerender.
 export default function BeginPage() {
+  return (
+    <Suspense fallback={null}>
+      <BeginFlow />
+    </Suspense>
+  );
+}
+
+function BeginFlow() {
   const router = useRouter();
   const [step, setStep] = useState<Step>("welcome");
   const [recordingOk, setRecordingOk] = useState(false);
   const [ageOk, setAgeOk] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const searchParams = useSearchParams();
 
   const go = (next: Step) => setStep(next);
 
-  function begin() {
-    if (!recordingOk || !ageOk) return;
-    recordConsent();
-    router.push("/conversation");
+  async function begin() {
+    if (!recordingOk || !ageOk || saving) return;
+    setSaving(true);
+    setError(null);
+    const result = await acceptConsent();
+    if (!result.success) {
+      setError(result.error);
+      setSaving(false);
+      return;
+    }
+    // Same-site paths only: never an open redirect.
+    const next = searchParams.get("next");
+    const safeNext =
+      next && next.startsWith("/") && !next.startsWith("//") ? next : "/create";
+    router.push(safeNext);
+    router.refresh();
   }
 
   return (
@@ -63,7 +78,7 @@ export default function BeginPage() {
                 This is a space for you.
               </h1>
               <p className="nx-body mt-6 text-[18px] leading-relaxed">
-                No judgments. No scores. Just honesty — at your own pace. You can
+                No judgments. No scores. Just honesty, at your own pace. You can
                 pause any time, skip anything, and change your mind as often as
                 you need.
               </p>
@@ -75,59 +90,31 @@ export default function BeginPage() {
 
           {step === "create" && (
             <>
-              <p className="nx-eyebrow mb-6">What you&rsquo;ll create</p>
+              <p className="nx-eyebrow mb-6">What to expect</p>
               <h1 style={{ fontSize: "clamp(28px, 3.4vw, 40px)", lineHeight: 1.2, textWrap: "balance" }}>
-                Your manual, in nine honest chapters.
+                Nine questions about you.
               </h1>
-              <p className="nx-body mx-auto mt-5 max-w-[40ch] leading-relaxed">
-                Each one is shaped entirely by your words. Nothing is assumed.
-                Everything is yours.
-              </p>
-
-              <ul className="mx-auto mt-8 grid max-w-[40ch] gap-2 text-left sm:grid-cols-2">
-                {SECTIONS.map((s) => (
-                  <li key={s.id} className="flex items-baseline gap-2">
-                    <span className="nx-caption" style={{ color: "var(--gold-500)" }}>
-                      {String(s.number).padStart(2, "0")}
-                    </span>
-                    <span style={{ fontFamily: "var(--font-display)", fontSize: "16px", color: "var(--text-primary)" }}>
-                      {s.manualTitle}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <PrimaryButton className="mt-10" onClick={() => go("how")}>
-                How does it work?
-              </PrimaryButton>
-              <BackLink onClick={() => go("welcome")} />
-            </>
-          )}
-
-          {step === "how" && (
-            <>
-              <p className="nx-eyebrow mb-6">How it works</p>
-              <div className="flex flex-col gap-7 text-left">
+              <div className="mt-8 flex flex-col gap-7 text-left">
                 <HowStep
-                  Icon={MessageCircleHeart}
-                  title="We talk."
-                  body="A warm, guided conversation — one question at a time. Answer in your own words, short or long, poetic or plain."
+                  Icon={PenLine}
+                  title="You answer."
+                  body="One question at a time. Pick a quick answer to start, then say it in your own words. Short is fine. Skip anything you want."
                 />
                 <HowStep
-                  Icon={Sparkles}
-                  title="We listen."
-                  body="Your answers are read with care. The patterns, the themes, the throughlines in what you share become the shape of your manual."
+                  Icon={Pause}
+                  title="You can pause."
+                  body="Your answers save as you go. Come back any time and pick up where you left off."
                 />
                 <HowStep
-                  Icon={ArrowRight}
-                  title="We create."
-                  body="From your truth, your manual is written — in your voice, for the people you choose to share it with."
+                  Icon={Lock}
+                  title="It's yours."
+                  body="Nobody sees your answers unless you decide to share them."
                 />
               </div>
               <PrimaryButton className="mt-10" onClick={() => go("promise")}>
                 One more thing&hellip;
               </PrimaryButton>
-              <BackLink onClick={() => go("create")} />
+              <BackLink onClick={() => go("welcome")} />
             </>
           )}
 
@@ -143,13 +130,11 @@ export default function BeginPage() {
                 A promise before we begin.
               </h1>
               <p className="nx-body mt-5 leading-relaxed">
-                Everything you share here stays here — protected, private, yours.
+                Everything you share here stays here. Protected, private, yours.
                 It&rsquo;s never shown to anyone without your explicit permission.
-                There are no right or wrong answers, and you can pause, skip, or
-                change anything, any time.
+                There are no right or wrong answers.
               </p>
 
-              {/* AI disclosure — plain and conspicuous, not buried (§5.1) */}
               <p
                 className="mt-5 rounded-md border px-4 py-3 text-left leading-relaxed"
                 style={{
@@ -159,12 +144,12 @@ export default function BeginPage() {
                   color: "var(--text-secondary)",
                 }}
               >
-                You&rsquo;ll be talking with an AI guide — not a person. It&rsquo;s
-                here to help you find your words and turn them into your manual,
-                nothing more. It has a beginning and an end.
+                Your answers are saved to your account so you can pause and come
+                back, and so your manual can be made from them. You decide if and
+                when anyone else sees it.
               </p>
 
-              {/* Explicit, affirmative consent — the two gates (§5.2, §5.4) */}
+              {/* Explicit, affirmative consent: saving + 18+ */}
               <div className="mt-6 flex flex-col gap-4 text-left">
                 <Check checked={recordingOk} onChange={setRecordingOk}>
                   I understand my answers are saved so my manual can be written
@@ -177,13 +162,22 @@ export default function BeginPage() {
 
               <PrimaryButton
                 className="mt-8"
-                disabled={!recordingOk || !ageOk}
+                disabled={!recordingOk || !ageOk || saving}
                 onClick={begin}
               >
-                I&rsquo;m ready
+                {saving ? "Saving…" : <>I&rsquo;m ready</>}
                 <ArrowRight size={18} strokeWidth={1.75} />
               </PrimaryButton>
-              <BackLink onClick={() => go("how")} />
+              {error && (
+                <p
+                  role="alert"
+                  className="mt-4 text-sm"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {error}
+                </p>
+              )}
+              <BackLink onClick={() => go("create")} />
             </>
           )}
         </div>
@@ -239,7 +233,7 @@ function HowStep({
   title,
   body,
 }: {
-  Icon: typeof Sparkles;
+  Icon: typeof Lock;
   title: string;
   body: string;
 }) {

@@ -70,7 +70,7 @@ export default async function ShareLinksDashboardPage() {
         </h1>
         <p className="max-w-xl text-sm leading-relaxed" style={{ color: "#B8B2A6" }}>
           Quiet analytics for the people you&rsquo;ve invited to read your
-          Manual — views, last open, and revoke when you need to.
+          Manual: views, last open, and revoke when you need to.
         </p>
       </header>
 

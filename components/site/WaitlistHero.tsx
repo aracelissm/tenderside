@@ -43,7 +43,7 @@ export function WaitlistHero() {
             className="nx-body mt-5 text-[16px] leading-relaxed sm:mt-6 sm:text-[18px]"
             style={{ maxWidth: "42ch" }}
           >
-            A living personal manual — nine honest questions, answered in your
+            A living personal manual. Nine honest questions, answered in your
             own words, made for the people who matter most.
           </p>
 

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/mvp/AppHeader";
 import { TrackShareView } from "@/components/mvp/TrackShareView";
 import { getManualByShareToken } from "@/lib/db/share";
-import { MANUAL_SECTIONS } from "@/lib/mvp/questions";
+import { BETA_QUESTIONS } from "@/lib/questionnaire/beta";
 
 type Props = {
   params: Promise<{ token: string }>;
@@ -50,13 +50,12 @@ export default async function ShareViewPage({ params }: Props) {
             color: "var(--warm-champagne)",
           }}
         >
-          {manual.title || "Their Human Manual"}
+          {manual.title || "Understanding me"}
         </h1>
 
         <div className="flex flex-col gap-6">
-          {MANUAL_SECTIONS.map((section) => {
-            const body =
-              manual.content[section.id] ?? manual.content[section.title];
+          {BETA_QUESTIONS.map((section) => {
+            const body = manual.content[section.id];
             if (!body) return null;
             return (
               <section key={section.id}>
@@ -69,7 +68,7 @@ export default async function ShareViewPage({ params }: Props) {
                     color: "var(--antique-gold)",
                   }}
                 >
-                  {section.title}
+                  {section.prompt}
                 </h2>
                 <p
                   className="whitespace-pre-wrap text-[16px] leading-relaxed"

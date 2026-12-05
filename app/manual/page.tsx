@@ -1,105 +1,113 @@
-"use client";
-
-import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import { AppHeader } from "@/components/mvp/AppHeader";
 import { SignOutButton } from "@/components/mvp/SignOutButton";
 import { Button } from "@/components/ui/Button";
-import { MANUAL_SECTIONS } from "@/lib/mvp/questions";
+import { DeleteAnswers } from "@/components/beta/DeleteAnswers";
+import { loadBetaAnswers } from "@/app/actions/beta";
+import { buildManualContent } from "@/lib/db/beta-manual";
+import { BETA_QUESTIONS } from "@/lib/questionnaire/beta";
 
-/** Demo section previews until generation is wired. */
-const DEMO_PREVIEWS: Record<string, string> = {
-  communication:
-    "I usually write things down first, then share when I feel safe. Face-to-face and voice notes work best for me.",
-  safety:
-    "Consistency, honesty, and space to feel without fixing. Reassurance matters more than solutions sometimes.",
-  overwhelm:
-    "I go quiet and need space. Sitting with me without pressure helps more than questions.",
-  conflict:
-    "I need time before responding. Calm voices and a clear path back to repair matter most.",
-  love: "I show love through presence and small thoughtful acts. I receive it best through quality time and specific words.",
-  wish: "I care deeply even when I go quiet. Silence is how I protect the connection, not how I leave it.",
+export const metadata = {
+  title: "My manual",
+  robots: { index: false, follow: false },
 };
 
-export default function ManualPage() {
+/**
+ * The person's manual. During beta it is their own answers, laid out exactly as
+ * they gave them: nothing is rewritten or added, and skipped questions are left
+ * out. (The AI-written manual comes later.)
+ */
+export default async function ManualPage() {
+  // Signing out re-renders this page once with no session; send them to log in
+  // instead of asking the database for data they can't have.
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login?next=/manual");
+
+  const answers = await loadBetaAnswers();
+  const content = buildManualContent(answers);
+  const sections = BETA_QUESTIONS.filter((q) => content[q.id]);
+
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-page)" }}>
       <AppHeader
         right={
           <>
             <SignOutButton />
-            <Button href="/manual/share" size="sm">
-              Share My Manual
-            </Button>
+            {sections.length > 0 && (
+              <Button href="/manual/share" size="sm">
+                Share my manual
+              </Button>
+            )}
           </>
         }
       />
 
-      <main className="mx-auto max-w-[960px] px-5 pb-24 pt-10 sm:px-8">
-        <div className="mb-8">
-          <h1
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: "clamp(30px, 4vw, 36px)",
-              fontWeight: 400,
-              color: "var(--antique-gold)",
-            }}
-          >
-            My Human Manual
-          </h1>
-          <p
-            className="mt-1.5 text-[13px] uppercase tracking-[0.06em]"
-            style={{
-              fontFamily: "var(--font-mono)",
-              color: "var(--text-tertiary)",
-            }}
-          >
-            Updated just now · {MANUAL_SECTIONS.length} sections
+      <main className="mx-auto max-w-[720px] px-5 pb-24 pt-10 sm:px-8">
+        <p
+          className="mb-2 text-[11px] uppercase tracking-[0.18em]"
+          style={{ fontFamily: "var(--font-mono)", color: "var(--antique-gold)" }}
+        >
+          Your manual
+        </p>
+        <h1
+          className="mb-10"
+          style={{
+            fontFamily: "var(--font-display)",
+            fontSize: "clamp(30px, 4vw, 36px)",
+            fontWeight: 400,
+            color: "var(--warm-champagne)",
+          }}
+        >
+          Understanding me
+        </h1>
+
+        {sections.length === 0 ? (
+          <p className="text-[16px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+            There&rsquo;s nothing here yet. Answer a few questions and they&rsquo;ll
+            appear here, in your own words.
           </p>
-        </div>
+        ) : (
+          <div className="flex flex-col gap-8">
+            {sections.map((q) => (
+              <section key={q.id}>
+                <h2
+                  className="mb-3"
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: 22,
+                    fontWeight: 500,
+                    color: "var(--antique-gold)",
+                  }}
+                >
+                  {q.prompt}
+                </h2>
+                <p
+                  className="whitespace-pre-wrap text-[16px] leading-relaxed"
+                  style={{ color: "var(--text-primary)", fontFamily: "var(--font-display)" }}
+                >
+                  {content[q.id]}
+                </p>
+              </section>
+            ))}
+          </div>
+        )}
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          {MANUAL_SECTIONS.map((section) => (
-            <div
-              key={section.id}
-              className="rounded-2xl border p-5 transition-colors"
-              style={{
-                background: "var(--surface-2)",
-                borderColor: "var(--border-default)",
-              }}
-            >
-              <h3
-                className="mb-2"
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontSize: 20,
-                  fontWeight: 500,
-                  color: "var(--text-primary)",
-                }}
-              >
-                {section.title}
-              </h3>
-              <p
-                className="mb-3.5 line-clamp-2 text-sm leading-relaxed"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                {DEMO_PREVIEWS[section.id] ?? "—"}
-              </p>
-              <Link
-                href={`/manual/edit?section=${section.id}`}
-                className="text-[13px] transition-colors"
-                style={{ color: "var(--antique-gold)" }}
-              >
-                Edit
-              </Link>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-10 flex justify-center sm:hidden">
-          <Button href="/manual/share" className="w-full max-w-xs">
-            Share My Manual
+        <div className="mt-14 flex flex-wrap items-center gap-4">
+          {sections.length > 0 && <Button href="/manual/share">Share my manual</Button>}
+          <Button href="/create" variant="secondary">
+            Change my answers
           </Button>
         </div>
+
+        {sections.length > 0 && (
+          <div className="mt-16 border-t pt-8" style={{ borderColor: "var(--border-default)" }}>
+            <DeleteAnswers />
+          </div>
+        )}
       </main>
     </div>
   );

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { clampToBetaEnd } from "@/lib/beta-config";
 import {
   isSafeTokenShape,
   type ShareTokenRow,
@@ -84,7 +85,8 @@ export async function createShareToken(
 
   let expiresAt: Date | null;
   try {
-    expiresAt = resolveShareExpiresAt(options);
+    // Beta: nothing outlives the end of the beta (the database enforces it too).
+    expiresAt = clampToBetaEnd(resolveShareExpiresAt(options));
   } catch {
     return null;
   }

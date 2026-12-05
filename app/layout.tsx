@@ -45,15 +45,15 @@ const plexMono = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL("https://tenderside.com"),
   title: {
-    default: "Tenderside — Being loved isn’t the same as being understood",
+    default: "Tenderside: Being loved isn’t the same as being understood",
     template: "%s · Tenderside",
   },
   description:
-    "A living personal manual — nine honest questions, answered in your own words, made for the people who matter most.",
+    "A living personal manual. Nine honest questions, answered in your own words, made for the people who matter most.",
   openGraph: {
     title: "Tenderside",
     description:
-      "Being loved isn’t the same as being understood. A living personal manual — nine honest questions, answered in your own words, made for the people who matter most.",
+      "Being loved isn’t the same as being understood. A living personal manual. Nine honest questions, answered in your own words, made for the people who matter most.",
     url: "https://tenderside.com",
     siteName: "Tenderside",
     type: "website",

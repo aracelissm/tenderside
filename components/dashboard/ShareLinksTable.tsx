@@ -12,7 +12,7 @@ import {
 } from "@/lib/db/share-status";
 
 function formatWhen(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "Never";
   try {
     return new Intl.DateTimeFormat("en-US", {
       month: "short",
@@ -22,7 +22,7 @@ function formatWhen(iso: string | null): string {
       minute: "2-digit",
     }).format(new Date(iso));
   } catch {
-    return "—";
+    return "Unknown";
   }
 }
 
