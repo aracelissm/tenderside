@@ -12,6 +12,12 @@ import {
   extendShareToken,
 } from "@/lib/db/share-tokens";
 import { isSafeTokenShape } from "@/lib/db/share-status";
+import {
+  buildManualContent,
+  cleanSelection,
+  createShareManual,
+} from "@/lib/db/beta-manual";
+import { loadBetaAnswers } from "@/app/actions/beta";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -240,5 +246,47 @@ export async function extendShareLink(
     return { success: true };
   } catch {
     return { success: false, error: "Something went wrong." };
+  }
+}
+
+/**
+ * Beta: share some or all of the signed-in person's own answers.
+ *
+ * `questionIds` are the questions they chose to share; "all" means every
+ * question they've answered. Each link gets its own copy holding only those
+ * answers. Refuses when the choice has nothing in it, so nobody shares an empty
+ * page. Links never outlive the end of the beta (see lib/beta-config.ts).
+ */
+export async function createMyShareLink(
+  questionIds: string[] | "all",
+  expiresInDays?: number | null
+): Promise<CreateShareLinkResult> {
+  try {
+    const answers = await loadBetaAnswers();
+    const answeredIds = Object.keys(buildManualContent(answers));
+
+    const chosen =
+      questionIds === "all"
+        ? answeredIds
+        : cleanSelection(Array.isArray(questionIds) ? questionIds : []).filter(
+            (id) => answeredIds.includes(id)
+          );
+
+    if (chosen.length === 0) {
+      return {
+        success: false,
+        error: "Pick at least one answered question to share.",
+      };
+    }
+
+    const manualId = await createShareManual(answers, chosen);
+    if (!manualId) {
+      return { success: false, error: "Could not prepare your answers to share." };
+    }
+
+    return await createShareLink({ manualId, expiresInDays });
+  } catch {
+    console.error("[share] createMyShareLink failed");
+    return { success: false, error: "Something went wrong. Please try again." };
   }
 }

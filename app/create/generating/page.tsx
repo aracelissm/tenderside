@@ -1,23 +1,34 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/mvp/AppHeader";
 
 /**
- * Loading state while the Manual is "generated".
- * Later: call streamHumanManual / generateHumanManual here.
- * For now: brief pause then route to /manual with demo content.
+ * The "creating your manual" moment. During beta the manual is the person's own
+ * answers laid out (no AI writes it), so this is a short, calm pause rather
+ * than real work. Nothing here says or implies an AI is involved.
  */
+const STEPS = [
+  "Gathering your answers…",
+  "Laying out your manual…",
+  "Almost ready…",
+];
+
 export default function GeneratingPage() {
   const router = useRouter();
+  const [step, setStep] = useState(0);
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      router.replace("/manual");
-    }, 2800);
-    return () => clearTimeout(t);
+    const a = setTimeout(() => setStep(1), 1800);
+    const b = setTimeout(() => setStep(2), 3600);
+    const done = setTimeout(() => router.replace("/manual"), 5400);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+      clearTimeout(done);
+    };
   }, [router]);
 
   return (
@@ -58,13 +69,15 @@ export default function GeneratingPage() {
             color: "var(--warm-champagne)",
           }}
         >
-          Creating your Human Manual…
+          Creating your manual…
         </h1>
         <p
-          className="relative text-sm"
+          key={step}
+          aria-live="polite"
+          className="relative animate-fade-up text-sm"
           style={{ color: "var(--text-tertiary)" }}
         >
-          This may take a moment
+          {STEPS[step]}
         </p>
       </main>
     </div>

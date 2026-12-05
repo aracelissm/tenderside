@@ -2,7 +2,7 @@ import { Reveal } from "@/components/ui/Reveal";
 
 const IS = [
   "A living personal manual, written in your own words",
-  "Nine honest sections — one question at a time",
+  "Nine honest sections, one question at a time",
   "Made to hand to the people who love you",
   "A conversation with a clear start and end",
 ] as const;
@@ -35,7 +35,7 @@ export function WaitlistContrast() {
               id="contrast-heading"
               style={{ fontSize: "clamp(28px, 3.4vw, 38px)" }}
             >
-              What Tenderside is — and isn&rsquo;t
+              What Tenderside is, and isn&rsquo;t
             </h2>
             <p className="nx-body mt-4 text-[15px] leading-relaxed sm:mt-3">
               Built for understanding between people. Not for talking to an AI.

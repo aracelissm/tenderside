@@ -1,10 +1,12 @@
-import { CreateFlow } from "@/components/mvp/CreateFlow";
+import { BetaQuestionnaire } from "@/components/beta/BetaQuestionnaire";
+import { loadBetaAnswers } from "@/app/actions/beta";
 
 export const metadata = {
-  title: "Create Your Manual",
-  description: "Answer ten honest questions. We’ll turn them into your Human Manual.",
+  title: "Your questions",
+  description: "Nine questions about you.",
 };
 
-export default function CreatePage() {
-  return <CreateFlow />;
+export default async function CreatePage() {
+  const initialAnswers = await loadBetaAnswers();
+  return <BetaQuestionnaire initialAnswers={initialAnswers} />;
 }

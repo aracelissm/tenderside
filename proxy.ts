@@ -8,9 +8,35 @@ import { updateSession } from "@/lib/supabase/session";
  * Public: /, /login, /share/*, marketing pages, auth callback.
  * Admin role is enforced in app/admin/layout.tsx (not only here).
  */
-const PROTECTED_PREFIXES = ["/create", "/manual", "/admin", "/dashboard"];
+const PROTECTED_PREFIXES = [
+  "/create",
+  "/manual",
+  "/admin",
+  "/dashboard",
+  "/begin",
+  "/conversation",
+];
+
+/**
+ * Pages that stay in the repo but must not be reachable from a browser or a
+ * direct link. To revisit after the beta: /manual/edit (inline manual editing),
+ * /about and /pricing (marketing pages, undecided) and /conversation (the old
+ * chat placeholder; the beta is a questionnaire). Requests are rewritten to a
+ * path that doesn't exist, so visitors get the normal 404 page, signed in or
+ * not.
+ */
+const BLOCKED_PREFIXES = ["/manual/edit", "/about", "/pricing", "/conversation"];
 
 export async function proxy(request: NextRequest) {
+  const requested = request.nextUrl.pathname;
+  if (
+    BLOCKED_PREFIXES.some(
+      (prefix) => requested === prefix || requested.startsWith(`${prefix}/`)
+    )
+  ) {
+    return NextResponse.rewrite(new URL("/not-available", request.url));
+  }
+
   // Skip if env is not configured yet (local UI work without Supabase)
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
